@@ -1,0 +1,2613 @@
+/* =========================================================
+   RESET & GLOBAL VARIABLES
+========================================================= */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg-gradient: radial-gradient(circle at top, #1e293b, #020617);
+    --text-color: #e5e7eb;
+    --board-bg: #020617;
+    --cell-bg: #0f172a;
+    
+    /* Variable Panel Preview */
+    --preview-bg: rgba(255, 255, 255, 0.05);
+    --preview-border: rgba(255, 255, 255, 0.1);
+    --preview-empty-cell: rgba(255, 255, 255, 0.03); 
+    --preview-empty-border: rgba(255, 255, 255, 0.1);
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: var(--bg-gradient);
+    color: var(--text-color);
+    height: 100vh;
+    height: 100dvh; 
+    overflow: hidden; 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none; 
+}
+
+/* =========================================================
+   SCREEN SYSTEM
+========================================================= */
+.screen {
+    display: none;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center; 
+    padding: 10px;
+    position: absolute;
+    inset: 0;
+    overflow-y: auto; 
+}
+
+.screen.active { display: flex; }
+
+/* =========================================================
+   MENU STYLES
+========================================================= */
+.game-title {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+}
+
+.tagline {
+    opacity: 0.7;
+    margin-bottom: 30px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 300px;
+}
+
+.menu-buttons button {
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #22d3ee, #3b82f6);
+    color: #020617;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.menu-buttons button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(59,130,246,0.4);
+}
+
+/* =========================================================
+   GAME AREA LAYOUT (SIDE-BY-SIDE DESIGN)
+========================================================= */
+.top-bar {
+    width: 100%;
+    max-width: 600px; /* Lebarkan sedikit untuk layout baru */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.back-btn {
+    background: rgba(255,255,255,.1);
+    border: none;
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+/* CONTAINER UTAMA (BOARD + SIDE PANEL) */
+#game-area {
+    display: flex;
+    flex-direction: row; /* Default: Kiri-Kanan (Desktop) */
+    align-items: flex-start; /* Rata atas */
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 800px; /* TAMBAHAN: Batas lebar agar tidak terlalu melar */
+    margin: 0 auto;   /* TAMBAHAN: Tengah otomatis */
+    flex-grow: 0; 
+    min-height: 450px;
+}
+
+/* =========================================================
+   THE BOARD
+========================================================= */
+#board {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    background: var(--board-bg);
+    padding: 5px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    
+    /* === KUNCI UKURAN DI SINI === */
+    width: 420px;       /* Ukuran Pasti (Bukan Max-width) */
+    height: 420px;      /* Ukuran Pasti (Sama dengan lebar) */
+    flex-shrink: 0;     /* DILARANG MENYUSUT */
+    flex-grow: 0;       /* DILARANG MELEBAR */
+    
+    /* Pastikan Grid Selalu Konsisten */
+    grid-template-rows: repeat(10, 1fr);
+}
+
+/* Kunci Ukuran Sel Papan */
+#board .cell {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1/1; /* Selalu kotak */
+}
+
+.cell {
+    background: var(--cell-bg);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.cell.filled {
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.3);
+}
+
+/* =========================================================
+   SIDE PANEL (NEXT BLOCKS)
+========================================================= */
+.blocks-wrapper {
+    /* Membuat Kotak Panel Samping */
+    width: 140px; 
+    height: auto;         /* Ubah jadi auto */
+    min-height: 420px;    /* Minimal segini di desktop */
+    
+    background: var(--preview-bg);
+    border: 1px solid var(--preview-border);
+    border-radius: 16px;
+    
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 10px;
+    gap: 20px;
+}
+
+.hint {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #22d3ee;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 10px;
+    width: 100%;
+}
+
+#blocks {
+    display: flex;
+    flex-direction: column; /* Blok berjejer ke BAWAH */
+    gap: 20px;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+/* BLOK INDIVIDUAL */
+.block {
+    display: grid;
+    gap: 3px;
+    padding: 6px;
+    background: rgba(0,0,0,0.2); 
+    border: 1px solid var(--preview-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transform: scale(0.85); /* Perkecil sedikit biar muat di panel */
+    transition: transform 0.15s ease, border-color 0.2s;
+}
+
+.block:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: scale(0.9);
+}
+
+.block .cell {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    background-color: var(--preview-empty-cell); 
+    border: 1px solid var(--preview-empty-border);
+}
+
+.block .cell.filled {
+    z-index: 2;
+    border: 1px solid rgba(0,0,0,0.1); 
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.4); 
+}
+
+/* WARNA */
+.cell[data-color="cyan"], .block .cell.filled[data-color="cyan"] { background-color: #22d3ee !important; }
+.cell[data-color="blue"], .block .cell.filled[data-color="blue"] { background-color: #3b82f6 !important; }
+.cell[data-color="pink"], .block .cell.filled[data-color="pink"] { background-color: #ec4899 !important; }
+.cell[data-color="yellow"], .block .cell.filled[data-color="yellow"] { background-color: #eab308 !important; }
+.cell[data-color="green"], .block .cell.filled[data-color="green"] { background-color: #22c55e !important; }
+.cell[data-color="purple"], .block .cell.filled[data-color="purple"] { 
+    background-color: #a855f7 !important; /* Ungu Menyala */
+    box-shadow: 0 0 15px #a855f7, inset 0 0 5px white; /* Efek Energi */
+    border-color: #d8b4fe;
+}
+
+/* =========================================================
+   UI BOTTOM (Score & Tools)
+========================================================= */
+.ui-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px; 
+    width: 100%;
+    margin-top: 15px;
+    flex-shrink: 0;
+}
+
+#score-display {
+    font-weight: 800;
+    font-size: 1.3rem;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    margin: 0;
+}
+
+#timer {
+    font-weight: 700;
+    color: #facc15;
+    font-family: monospace;
+    font-size: 1.1rem;
+    background: rgba(0,0,0,0.2);
+    padding: 2px 10px;
+    border-radius: 10px;
+}
+
+.tools {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 5px;
+}
+
+.tools button {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.2s;
+}
+
+.tools button:hover { background: rgba(255,255,255,0.2); }
+
+#bomb-btn { color: #facc15; background: rgba(250,204,21,0.15); }
+#bomb-btn.active {
+    background: rgba(250, 204, 21, 0.3);
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.4);
+    border: 1px solid #facc15;
+    animation: pulseBtn 1s infinite;
+}
+
+@keyframes pulseBtn {
+    0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); }
+}
+
+#trash {
+    width: 40px; height: 40px; background: rgba(239,68,68,0.2); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1.3rem; border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* =========================================================
+   GHOST, OVERLAYS & ANIMATION
+========================================================= */
+#ghost { position: absolute; pointer-events: none; z-index: 999; display: none; gap: 3px; }
+#ghost.valid .cell { background: rgba(255,255,255,0.4); }
+#ghost.invalid .cell { background: rgba(239,68,68,0.6) !important; }
+
+.bomb-countdown {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 120px; font-weight: 900; color: #facc15; background: rgba(0,0,0,0.7); z-index: 3000;
+}
+.bomb-countdown.hidden { display: none; }
+
+#praise {
+    position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 3rem; font-weight: 900; color: #facc15; pointer-events: none; opacity: 0; z-index: 2000;
+    text-shadow: 0 5px 15px rgba(0,0,0,0.5); white-space: nowrap;
+}
+
+.leaderboard-box, .quiz-box {
+    background: rgba(255,255,255,0.08); border-radius: 16px; padding: 30px;
+    width: min(90vw, 450px); text-align: center; border: 1px solid rgba(255,255,255,0.1);
+}
+.quiz-modal { position: fixed; inset: 0; background: rgba(2,6,23,0.9); display: none; align-items: center; justify-content: center; z-index: 9999; }
+.quiz-modal.show { display: flex; }
+.quiz-options { display: grid; gap: 10px; margin-top: 20px; }
+.quiz-option { padding: 14px; border-radius: 10px; background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
+
+/* Animations */
+@keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes praisePop { 0% { transform: translate(-50%, 0) scale(.5); opacity: 0; } 30% { transform: translate(-50%, -30px) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -80px) scale(1); opacity: 0; } }
+.board-pop { animation: boardPop 0.5s ease; } @keyframes boardPop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.block-pop { animation: blockPop 0.3s ease; } @keyframes blockPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.place-pop { animation: placePop 0.15s ease; } @keyframes placePop { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.clear-flash { animation: clearFlash 0.4s ease; } @keyframes clearFlash { 0% { background: #facc15; transform: scale(1.1); } 100% { background: transparent; transform: scale(1); } }
+.score-pop { animation: scorePop 0.2s ease; } @keyframes scorePop { 0% { transform: scale(1.5); color: #22d3ee; } 100% { transform: scale(1); } }
+
+
+/* =========================================================
+   MEDIA QUERIES (MOBILE OPTIMIZED)
+========================================================= */
+
+/* Untuk Tablet & HP (Layar di bawah 850px) */
+@media (max-width: 850px) {
+    #game.screen {
+        /* 1. MULAI DARI ATAS (PENTING AGAR TOMBOL BACK TIDAK KEPOTONG) */
+        justify-content: flex-start !important; 
+        padding-top: 20px !important; /* Beri jarak aman dari atas */
+        
+        /* 2. IZINKAN SCROLL KE BAWAH */
+        overflow-y: auto !important; 
+        overflow-x: hidden !important; 
+        
+        /* 3. RUANG BAWAH AGAR TOMBOL BOM/UNDO TERLIHAT */
+        padding-bottom: 120px !important; 
+        
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch; 
+    }
+
+    /* =========================================================
+       LAYOUT BARU HP: GRID SYSTEM (Papan Kiri - Next Kanan)
+    ========================================================= */
+
+    /* 1. UBAH CONTAINER JADI GRID */
+    #game-area {
+        display: grid !important;
+        /* Kolom: Papan (Otomatis) | Panel Kanan (Pas Konten) */
+        grid-template-columns: 1fr auto;
+        /* Baris: Atas (Board+Next) | Bawah (Input Blocks) */
+        grid-template-rows: auto auto;
+        /* PETA AREA */
+        grid-template-areas:
+            "board-area side-area"
+            "inputs-area inputs-area";
+        
+        gap: 8px; /* Jarak antar elemen */
+        width: 98vw; 
+        max-width: 500px;
+        align-items: start; 
+        margin-bottom: 0 !important;
+    }
+
+    /* 2. POSISI PAPAN (DI KIRI) */
+    #board {
+        grid-area: board-area;
+        width: 100% !important;
+        max-width: none !important;
+        aspect-ratio: 1/1; /* Tetap kotak */
+        margin: 0 !important;
+    }
+
+    /* 3. POSISI NEXT BLOCK (DI KANAN) */
+    .blocks-wrapper.side-panel {
+        grid-area: side-area;
+        display: flex !important; /* Paksa muncul */
+        flex-direction: column !important;
+        align-items: center;
+        justify-content: flex-start;
+        
+        /* Ukuran panel kanan */
+        width: auto !important;
+        min-width: 65px; 
+        height: auto !important;
+        min-height: auto !important;
+        
+        /* Desain kotak transparan */
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255,255,255,0.1) !important;
+        border-radius: 12px;
+        padding: 8px 4px;
+        margin: 0;
+        gap: 2px;
+    }
+
+    /* Teks "NEXT BLOCK" diperkecil */
+    .blocks-wrapper.side-panel .hint {
+        display: block !important;
+        font-size: 0.55rem !important;
+        text-align: center;
+        white-space: nowrap;
+        margin-bottom: 4px;
+        border: none;
+        padding: 0;
+    }
+
+    /* Kotak Preview Next diperkecil */
+    #next-block {
+        transform: scale(0.60); /* Perkecil 60% agar muat */
+        transform-origin: top center;
+        margin: 0;
+        background: transparent !important;
+        border: none !important;
+        display: grid !important;
+    }
+
+    /* 4. POSISI 3 BLOK PILIHAN (DI BAWAH MEMANJANG) */
+    /* Kita target elemen wrapper yang BUKAN side-panel */
+    #game-area > .blocks-wrapper:not(.side-panel) {
+         grid-area: inputs-area;
+         width: 100% !important;
+         max-width: none !important;
+         flex-direction: row; /* Berjejer ke samping */
+         justify-content: center;
+         padding: 0;
+         margin-top: 5px;
+         background: transparent;
+         border: none;
+         min-height: auto !important;
+         height: auto !important;
+         gap: 10px;
+    }
+
+    /* --- PERBAIKAN: PAKSA BLOK PILIHAN MENDATAR (HORIZONTAL) --- */
+    #blocks {
+        display: flex !important;
+        flex-direction: row !important; /* Susun ke samping */
+        gap: 10px;
+        width: 100%;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* Kecilkan ukuran blok agar muat 3 berjejer */
+    #blocks .block {
+        transform: scale(0.85); /* Perkecil sedikit */
+        margin: 0 -5px; /* Rapatkan jarak */
+    }
+
+    /* Sembunyikan tulisan "PILIH BLOK" biar hemat tempat */
+    #game-area > .blocks-wrapper:not(.side-panel) .hint {
+        display: none;
+    }
+
+    /* Perkecil sedikit blok pilihan di HP */
+    #blocks .block {
+        transform: scale(0.8);
+        margin: 0 -5px;
+    }
+
+    /* Misi & Score di HP */
+    .mission-mini-tracker {
+        width: 92vw;
+        max-width: 400px;
+    }
+    
+    .ui-bottom {
+        width: 92vw;
+        max-width: 400px;
+    }
+}
+
+/* Khusus HP Landscape (Miring) */
+@media (max-width: 900px) and (orientation: landscape) {
+    #game-area {
+        flex-direction: row; /* Tetap samping-sampingan */
+        align-items: center;
+    }
+    #board {
+        height: 80vh; /* Ikuti tinggi layar */
+        width: auto; /* Lebar menyesuaikan */
+    }
+    .blocks-wrapper {
+        width: 100px;
+        min-height: 80vh;
+        flex-direction: column;
+    }
+    #blocks { flex-direction: column; }
+}
+
+/* =========================================================
+   FIX NEXT BLOCK PREVIEW (PANEL KANAN)
+========================================================= */
+
+/* Pastikan panel kanan punya ukuran yang pas */
+.blocks-wrapper.side-panel {
+    justify-content: center; /* Konten di tengah vertikal */
+}
+
+/* Style untuk kotak preview di dalam panel */
+#next-block {
+    display: grid;
+    gap: 4px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    margin-top: auto;
+    margin-bottom: auto;
+    /* Pastikan dia tidak tersembunyi */
+    display: grid !important; 
+}
+
+/* Ukuran sel preview */
+#next-block .cell {
+    width: 25px;
+    height: 25px;
+    border-radius: 4px;
+    /* Warna default jika kosong */
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Warna sel preview yang terisi */
+#next-block .cell.filled {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3);
+    border: none;
+}
+
+/* =========================================================
+   DAILY MISSION SYSTEM
+========================================================= */
+
+/* 1. TOMBOL PETI DI MENU */
+#daily-chest {
+    position: relative;
+    margin-top: 20px;
+    cursor: pointer;
+    text-align: center;
+    animation: floatChest 3s ease-in-out infinite;
+}
+
+.chest-icon {
+    font-size: 3rem;
+    filter: drop-shadow(0 0 10px gold);
+    transition: transform 0.2s;
+}
+
+#daily-chest:hover .chest-icon {
+    transform: scale(1.1) rotate(-10deg);
+}
+
+.chest-label {
+    display: block;
+    font-size: 0.8rem;
+    color: #facc15;
+    font-weight: bold;
+    margin-top: -5px;
+}
+
+#chest-notification {
+    position: absolute;
+    top: 0;
+    right: 45%; /* Sesuaikan posisi */
+    background: red;
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid white;
+}
+#chest-notification.hidden { display: none; }
+
+@keyframes floatChest {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+/* 2. MODAL MISI */
+.mission-box {
+    width: min(90vw, 500px);
+    text-align: left;
+}
+.mission-box h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #facc15;
+}
+
+.mission-item {
+    background: rgba(255,255,255,0.05);
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.mission-info { flex-grow: 1; }
+.mission-title { font-weight: bold; font-size: 0.9rem; margin-bottom: 4px; }
+.mission-progress-bg {
+    width: 100%;
+    height: 6px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.mission-progress-fill {
+    height: 100%;
+    background: #22d3ee;
+    width: 0%;
+    transition: width 0.5s ease;
+}
+.mission-status {
+    margin-left: 10px;
+    font-size: 1.2rem;
+}
+
+#claim-btn {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 10px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    background: #facc15; /* Emas */
+    color: #000;
+}
+#claim-btn:disabled {
+    background: #555;
+    color: #aaa;
+    cursor: not-allowed;
+}
+
+/* 3. IN-GAME TRACKER (PANEL SAMPING) */
+.mission-mini-tracker {
+    /* Lebar menyesuaikan area game, maks 600px agar rapi */
+    width: 100%;
+    max-width: 600px; 
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 8px 15px;
+    margin-top: 15px; /* Jarak dari papan */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.mission-mini-tracker .hint {
+    font-size: 0.8rem;
+    color: #facc15; /* Warna emas */
+    font-weight: bold;
+    letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    width: 100%;
+    text-align: center;
+    padding-bottom: 5px;
+}
+
+#game-mission-list {
+    list-style: none;
+    padding: 0;
+    margin: 5px 0 0 0;
+    width: 100%;
+    
+    /* Layout Grid agar misi berjejer rapi (kiri-kanan jika muat) */
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+}
+
+#game-mission-list li {
+    font-size: 0.8rem;
+    color: #e5e7eb;
+    background: rgba(255,255,255,0.05);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+#game-mission-list li.completed {
+    color: #22c55e; /* Hijau */
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+    text-decoration: none; /* Hilangkan coret, ganti warna saja */
+    font-weight: bold;
+}
+
+/* 4. VIDEO REWARD */
+.video-box {
+    background: #000;
+    padding: 10px;
+    border-radius: 16px;
+    width: min(95vw, 600px);
+    text-align: center;
+    border: 2px solid #facc15;
+    box-shadow: 0 0 30px rgba(250, 204, 21, 0.5);
+}
+.video-box h3 { color: #facc15; margin-bottom: 10px; }
+.close-video-btn {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background: #22d3ee;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* KHUSUS HP (Mobile) */
+@media (max-width: 768px) {
+    .mission-mini-tracker {
+        width: 90vw; /* Lebar penuh di HP */
+        margin-top: 10px;
+    }
+    
+    #game-mission-list {
+        flex-direction: column; /* Misi berjejer ke bawah di HP */
+        gap: 5px;
+    }
+    
+    #game-mission-list li {
+        text-align: center;
+        width: 100%;
+    }
+
+    /* 1. SEMBUNYIKAN PANEL NEXT BLOCK (PREVIEW) */
+    .blocks-wrapper.side-panel {
+        display: none !important;
+    }
+
+    /* 2. ATUR ULANG LAYOUT AREA GAME (Vertikal) */
+    #game-area {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        gap: 10px !important;
+        margin-top: 10px !important;
+    }
+
+    /* 3. PAPAN PERMAINAN (BOARD) - LEBAR PENUH */
+    #board {
+        width: 92vw !important;       /* Ambil 92% lebar layar */
+        height: 92vw !important;      /* Tinggi menyesuaikan lebar (Kotak) */
+        max-width: 400px !important;  /* Batas maksimal agar tidak kegedean di Tablet */
+        max-height: 400px !important;
+        
+        /* Hapus margin aneh jika ada */
+        margin: 0 auto !important;
+        grid-template-columns: repeat(10, 1fr) !important;
+        grid-template-rows: repeat(10, 1fr) !important;
+    }
+
+    /* 4. BLOK PILIHAN (INPUT) DI BAWAH */
+    #game-area > .blocks-wrapper:not(.side-panel) {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: row !important; /* Berjejer ke samping */
+        justify-content: center !important;
+        align-items: center !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 5px 0 !important;
+        min-height: auto !important;
+        margin-top: 5px !important;
+    }
+
+    /* Pastikan 3 blok berjejer rapi */
+    #blocks {
+        flex-direction: row !important;
+        gap: 15px !important;
+        transform: scale(0.9); /* Kecilkan sedikit agar muat 3 */
+    }
+
+    /* Hapus teks "PILIH BLOK" biar hemat tempat */
+    #game-area > .blocks-wrapper:not(.side-panel) .hint {
+        display: none !important;
+    }
+
+    /* 5. ATUR UI BAWAH (SKOR & TOMBOL) */
+    .ui-bottom {
+        width: 95% !important;
+        margin-top: 5px !important;
+        padding-bottom: 40px !important; /* Ruang biar ga mentok bawah */
+    }
+
+    /* Perkecil font skor biar ga makan tempat */
+    #score-display {
+        font-size: 1.1rem !important;
+        margin-bottom: 5px !important;
+    }
+
+    /* Tombol Tools (Undo, Bom, dll) diperkecil dan dirapatkan */
+    .tools {
+        gap: 8px !important;
+    }
+    .tools button {
+        padding: 8px 12px !important;
+        font-size: 0.8rem !important;
+    }
+    
+    /* Tombol Sampah */
+    #trash {
+        width: 35px !important;
+        height: 35px !important;
+        font-size: 1rem !important;
+    }
+
+    /* Sembunyikan Tracker Misi di HP (Buka lewat menu peti saja) */
+    .mission-mini-tracker {
+        display: none !important;
+    }
+}
+
+/* =========================================================
+   STYLING TOMBOL TUTUP MODAL KEREN
+========================================================= */
+
+.close-modal-btn {
+    width: 100%;
+    margin-top: 15px; /* Jarak dari konten di atasnya */
+    padding: 12px 24px;
+    
+    /* Latar transparan dengan border halus */
+    background: transparent;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.7);
+    
+    border-radius: 12px;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Efek Hover (Saat mouse di atas tombol) */
+.close-modal-btn:hover {
+    /* Berubah jadi warna Cyan neon */
+    border-color: #22d3ee;
+    color: #22d3ee;
+    background: rgba(34, 211, 238, 0.05); /* Glow tipis di background */
+    box-shadow: 0 0 15px rgba(34, 211, 238, 0.3); /* Efek cahaya di sekeliling */
+    transform: translateY(-2px); /* Sedikit naik */
+}
+
+/* Efek Active (Saat tombol diklik tahan) */
+.close-modal-btn:active {
+    transform: scale(0.98); /* Sedikit mengecil seperti ditekan */
+    box-shadow: none;
+}
+
+/* Opsional: Menambahkan ikon silang kecil sebelum teks */
+.close-modal-btn::before {
+    content: "✕ "; /* Simbol silang */
+    font-size: 0.9rem;
+    margin-right: 8px;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+}
+.close-modal-btn:hover::before {
+    opacity: 1;
+}
+
+/* =========================================================
+   GAME OVER STYLES
+========================================================= */
+
+/* Kotak Game Over Spesifik */
+.game-over-box {
+    border: 2px solid #ef4444; /* Merah menyala */
+    box-shadow: 0 0 40px rgba(239, 68, 68, 0.4); /* Glow merah */
+    background: rgba(10, 10, 15, 0.95);
+    min-width: 300px;
+    animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Tombol Main Lagi (Hijau Neon) */
+.restart-btn {
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
+    transition: transform 0.2s;
+}
+.restart-btn:hover { transform: scale(1.05); }
+
+/* Tombol Menu (Transparan) */
+.menu-btn {
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: #ccc;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.menu-btn:hover {
+    border-color: #fff;
+    color: #fff;
+    background: rgba(255,255,255,0.05);
+}
+
+/* =========================================================
+   MENU BACKGROUND ANIMATION (NEW!)
+========================================================= */
+
+/* 1. Container agar Background di belakang Konten */
+#menu.screen {
+    /* Pastikan section menu punya posisi relatif */
+    position: relative;
+    overflow: hidden;
+    background: transparent; /* Hapus background gradient asli di menu */
+}
+
+.menu-bg-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0; /* Di belakang */
+    overflow: hidden;
+    /* Latar dasar gelap kebiruan */
+    background: radial-gradient(circle at bottom, #1e293b 0%, #020617 80%);
+}
+
+.menu-content {
+    position: relative;
+    z-index: 2; /* Konten di depan */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* 2. Canvas Blok Jatuh */
+#falling-blocks-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    opacity: 0.4; /* Agar tidak terlalu mengganggu */
+}
+
+/* 3. Efek Bintang Pixel Statis (Noise) */
+.pixel-stars {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: 
+        radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 5px),
+        radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 3px),
+        radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 4px);
+    background-size: 550px 550px, 350px 350px, 250px 250px;
+    background-position: 0 0, 40px 60px, 130px 270px;
+    opacity: 0.3;
+}
+
+/* 4. Efek Bintang Jatuh Pixel (Streaks) */
+.falling-star-streaks {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.falling-star-streaks::before,
+.falling-star-streaks::after {
+    content: '';
+    position: absolute;
+    top: -100px;
+    width: 4px;
+    height: 80px; /* Panjang ekor bintang */
+    background: linear-gradient(to bottom, rgba(255,255,255,0), #22d3ee 50%, rgba(255,255,255,0));
+    box-shadow: 0 0 10px #22d3ee;
+    opacity: 0;
+    border-radius: 50% 50% 0 0;
+    /* Efek pixel kasar */
+    image-rendering: pixelated; 
+}
+
+.falling-star-streaks::before {
+    left: 30%;
+    animation: pixelFall 4s infinite ease-in;
+    animation-delay: 1s;
+}
+
+.falling-star-streaks::after {
+    left: 70%;
+    width: 3px;
+    height: 60px;
+    animation: pixelFall 6s infinite ease-in;
+    animation-delay: 3s;
+    background: linear-gradient(to bottom, rgba(255,255,255,0), #ec4899 50%, rgba(255,255,255,0));
+    box-shadow: 0 0 10px #ec4899;
+}
+
+@keyframes pixelFall {
+    0% {
+        transform: translateY(0) translateX(0) scaleY(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(110vh) translateX(-20px) scaleY(1.5);
+        opacity: 0;
+    }
+}
+
+/* =========================================================
+   FIX ANTI-SCROLL & LAYOUT (WAJIB ADA)
+========================================================= */
+
+/* 1. Paksa halaman Game tidak boleh scroll */
+#game.screen {
+    overflow: hidden !important; 
+    touch-action: none; /* Matikan geser layar di HP */
+}
+
+/* 2. Pastikan Ghost (Bayangan) tidak bikin layar lebar */
+#ghost {
+    position: fixed !important; /* Timpa style lama */
+    pointer-events: none;
+    z-index: 9999;
+    transition: none !important; /* Matikan animasi transisi agar responsif */
+}
+
+/* 3. Pastikan Board & UI di atas Background Animasi */
+#game-area, .ui-bottom, .top-bar, .mission-mini-tracker {
+    position: relative;
+    z-index: 10; /* Pastikan di atas background .game-bg-cyber */
+}
+
+/* =========================================================
+   GAME BACKGROUND ANIMATION: FLOATING NEON CUBES
+   (100% CSS Animation - No JS Lag)
+========================================================= */
+
+/* 1. Container Background */
+.game-bg-animated {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    background: #020617; /* Warna dasar gelap */
+    z-index: 0; /* Paling belakang */
+    pointer-events: none; /* PENTING: Klik tembus ke game */
+}
+
+/* 2. Style Dasar Kubus Terbang */
+.game-bg-animated li {
+    position: absolute;
+    display: block;
+    list-style: none;
+    width: 20px;
+    height: 20px;
+    background: rgba(34, 211, 238, 0.1); /* Cyan transparan */
+    border: 1px solid rgba(34, 211, 238, 0.4); /* Garis neon */
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.2); /* Glow */
+    animation: floatUp 15s linear infinite;
+    bottom: -150px; /* Mulai dari bawah layar */
+    border-radius: 4px;
+}
+
+/* 3. Definisi Animasi Gerak (Naik & Putar) */
+@keyframes floatUp {
+    0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1; /* Muncul perlahan */
+    }
+    100% {
+        transform: translateY(-1000px) rotate(720deg); /* Naik jauh ke atas */
+        opacity: 0;
+    }
+}
+
+/* 4. Variasi Acak (Agar tidak seragam) */
+/* Kubus 1 */
+.game-bg-animated li:nth-child(1) {
+    left: 25%;
+    width: 80px;
+    height: 80px;
+    animation-delay: 0s;
+    border-color: rgba(236, 72, 153, 0.3); /* Pink */
+    background: rgba(236, 72, 153, 0.05);
+}
+/* Kubus 2 */
+.game-bg-animated li:nth-child(2) {
+    left: 10%;
+    width: 20px;
+    height: 20px;
+    animation-delay: 2s;
+    animation-duration: 12s;
+}
+/* Kubus 3 */
+.game-bg-animated li:nth-child(3) {
+    left: 70%;
+    width: 20px;
+    height: 20px;
+    animation-delay: 4s;
+}
+/* Kubus 4 */
+.game-bg-animated li:nth-child(4) {
+    left: 40%;
+    width: 60px;
+    height: 60px;
+    animation-delay: 0s;
+    animation-duration: 18s;
+    border-color: rgba(250, 204, 21, 0.3); /* Kuning */
+    background: rgba(250, 204, 21, 0.05);
+}
+/* Kubus 5 */
+.game-bg-animated li:nth-child(5) {
+    left: 65%;
+    width: 20px;
+    height: 20px;
+    animation-delay: 0s;
+}
+/* Kubus 6 */
+.game-bg-animated li:nth-child(6) {
+    left: 75%;
+    width: 110px;
+    height: 110px;
+    animation-delay: 3s;
+    border-color: rgba(34, 211, 238, 0.3); /* Cyan */
+}
+/* Kubus 7 */
+.game-bg-animated li:nth-child(7) {
+    left: 35%;
+    width: 150px;
+    height: 150px;
+    animation-delay: 7s;
+}
+/* Kubus 8 */
+.game-bg-animated li:nth-child(8) {
+    left: 50%;
+    width: 25px;
+    height: 25px;
+    animation-delay: 15s;
+    animation-duration: 45s;
+}
+/* Kubus 9 */
+.game-bg-animated li:nth-child(9) {
+    left: 20%;
+    width: 15px;
+    height: 15px;
+    animation-delay: 2s;
+    animation-duration: 35s;
+}
+/* Kubus 10 */
+.game-bg-animated li:nth-child(10) {
+    left: 85%;
+    width: 150px;
+    height: 150px;
+    animation-delay: 0s;
+    animation-duration: 11s;
+}
+
+/* =========================================================
+   LEADERBOARD ANIMATION & STYLE (NEW)
+========================================================= */
+
+/* Reset style list bawaan */
+#leaderboard ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+}
+
+/* Style Item Leaderboard (Kartu Digital) */
+.lb-item {
+    background: rgba(255, 255, 255, 0.05);
+    margin-bottom: 8px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    
+    /* Garis indikator di kiri */
+    border-left: 4px solid rgba(255,255,255,0.2);
+    
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    
+    /* ANIMASI MASUK */
+    opacity: 0; /* Awalnya sembunyi */
+    transform: translateX(-30px); /* Geser ke kiri sedikit */
+    animation: lbEntry 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* Animasi Keyframes */
+@keyframes lbEntry {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* WARNA KHUSUS TOP 3 */
+.lb-rank-1 {
+    border-color: #facc15; /* Emas */
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.15), transparent);
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.1);
+}
+.lb-rank-2 {
+    border-color: #22d3ee; /* Cyan */
+    background: linear-gradient(90deg, rgba(34, 211, 238, 0.15), transparent);
+}
+.lb-rank-3 {
+    border-color: #ec4899; /* Pink */
+    background: linear-gradient(90deg, rgba(236, 72, 153, 0.15), transparent);
+}
+
+/* Styling Teks Skor */
+.lb-score {
+    font-weight: 800;
+    color: #fff;
+    font-family: monospace;
+    font-size: 1.1rem;
+    text-shadow: 0 0 5px rgba(255,255,255,0.3);
+}
+
+/* Styling Nama & Ikon */
+.lb-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+}
+.rank-icon {
+    display: inline-block;
+    width: 25px;
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+/* =========================================================
+   FIX SCROLL LEADERBOARD
+========================================================= */
+
+/* Izinkan scroll vertikal khusus di halaman Leaderboard */
+#leaderboard.screen {
+    overflow-y: auto !important; /* Paksa scroll aktif */
+    justify-content: flex-start; /* Mulai dari atas */
+    padding-bottom: 50px; /* Beri ruang kosong di bawah agar tidak mentok */
+    
+    /* Agar scroll smooth di HP */
+    -webkit-overflow-scrolling: touch; 
+}
+
+/* Kustomisasi Scrollbar agar keren (Opsional - untuk Chrome/PC) */
+#leaderboard.screen::-webkit-scrollbar {
+    width: 8px;
+}
+#leaderboard.screen::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+}
+#leaderboard.screen::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+#leaderboard.screen::-webkit-scrollbar-thumb:hover {
+    background: rgba(34, 211, 238, 0.5); /* Cyan saat di-hover */
+}
+
+/* =========================================================
+   TRASH MODE STYLES (NEW)
+========================================================= */
+
+/* Saat tombol sampah aktif/ditekan */
+#trash.active-mode {
+    background-color: #ef4444 !important; /* Merah menyala */
+    color: white;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+    transform: scale(1.1);
+    border-color: #fff;
+}
+
+/* Saat mode sampah aktif, kursor berubah jadi pointer delete */
+body.trash-active .block {
+    cursor: not-allowed; /* Ikon dilarang */
+    position: relative;
+}
+
+/* Efek goyang pada blok saat mode sampah aktif (biar tau blok bisa dihapus) */
+body.trash-active .block {
+    animation: shakeBlock 0.5s infinite;
+    border-color: #ef4444; /* Border merah */
+}
+
+body.trash-active .block .cell {
+    background-color: rgba(239, 68, 68, 0.2) !important; /* Jadi agak merah */
+}
+
+@keyframes shakeBlock {
+    0% { transform: rotate(0deg) scale(0.85); }
+    25% { transform: rotate(2deg) scale(0.85); }
+    50% { transform: rotate(0deg) scale(0.85); }
+    75% { transform: rotate(-2deg) scale(0.85); }
+    100% { transform: rotate(0deg) scale(0.85); }
+}
+
+/* =========================================================
+   PERBAIKAN TOTAL LAYOUT HP (BLOK VS TOMBOL)
+========================================================= */
+@media (max-width: 850px) {
+    
+    /* 1. SEMBUNYIKAN PANEL MISI (Biar layar bersih) */
+    .mission-mini-tracker {
+        display: none !important; 
+    }
+
+    /* 2. KONFIGURASI BLOK (Besar & Responsif) */
+    #blocks .block {
+        transform: scale(1) !important; /* Ukuran ASLI (Besar) */
+        margin: 0 5px !important;       /* Jarak antar blok */
+        touch-action: none;             /* Agar drag lancar */
+        position: relative;
+        z-index: 50;                    /* Pastikan blok di lapisan atas */
+    }
+
+    /* 3. DORONG TOMBOL/SKOR JAUH KE BAWAH (SOLUSI UTAMA) */
+    .ui-bottom {
+        /* Margin atas SUPER BESAR biar turun jauh dari blok */
+        margin-top: 80px !important;  
+        
+        /* Margin bawah agar tombol tidak mepet layar bawah */
+        padding-bottom: 60px !important; 
+        
+        width: 95vw;
+        position: relative;
+        z-index: 60; /* Agar tombol tetap bisa diklik */
+    }
+
+    /* 4. PASTIKAN AREA BLOK PUNYA JARAK AMAN */
+    #game-area > .blocks-wrapper:not(.side-panel) {
+         margin-top: 10px !important;
+         padding: 10px 0 !important;
+         height: auto !important;
+         overflow: visible !important; /* Jangan memotong bayangan blok */
+    }
+
+    /* Opsional: Perkecil sedikit tombol tools biar muat rapi */
+    .tools {
+        gap: 8px !important;
+    }
+    .tools button {
+        padding: 8px 12px !important;
+        font-size: 0.8rem !important;
+    }
+}
+
+/* =========================================================
+   SKILL CARDS SYSTEM
+========================================================= */
+
+#skill-list-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 5px;
+}
+
+.skill-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 15px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Efek Hover */
+.skill-card:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-3px);
+}
+
+/* KARTU YANG DIPILIH (EQUIPPED) */
+.skill-card.equipped {
+    border-color: #facc15; /* Emas */
+    background: rgba(250, 204, 21, 0.1);
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.3);
+}
+
+.skill-card.equipped::after {
+    content: "DIPAKAI";
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: #facc15;
+    color: black;
+    font-size: 0.6rem;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-bottom-left-radius: 8px;
+}
+
+.skill-icon {
+    font-size: 2.5rem;
+    margin-bottom: 5px;
+    display: block;
+}
+
+.skill-name {
+    font-weight: bold;
+    color: #fff;
+    font-size: 0.9rem;
+    margin-bottom: 5px;
+    display: block;
+}
+
+.skill-desc {
+    font-size: 0.7rem;
+    color: #ccc;
+    line-height: 1.3;
+}
+
+/* =========================================================
+   ULTIMATE BUTTON STYLE
+========================================================= */
+#ult-btn {
+    background: linear-gradient(45deg, #6366f1, #a855f7);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: white;
+    font-weight: 900;
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+    animation: pulseUlt 1.5s infinite;
+}
+
+#ult-btn:disabled {
+    filter: grayscale(100%);
+    opacity: 0.5;
+    animation: none;
+    cursor: not-allowed;
+}
+
+@keyframes pulseUlt {
+    0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(168, 85, 247, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
+}
+
+/* =========================================================
+   SLOT MACHINE STYLES
+========================================================= */
+.slot-box {
+    background: linear-gradient(180deg, #374151, #111827);
+    border: 4px solid #facc15;
+    box-shadow: 0 0 50px rgba(250, 204, 21, 0.5);
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    transform: scale(0.8);
+    opacity: 0;
+    transition: all 0.5s;
+}
+
+#slot-machine-overlay.show .slot-box {
+    transform: scale(1);
+    opacity: 1;
+}
+
+.slot-container {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+    background: #000;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+}
+
+.slot-reel {
+    width: 80px;
+    height: 100px;
+    background: white;
+    color: #ef4444; /* Merah Kasino */
+    font-size: 4rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    border: 2px solid #999;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+}
+
+/* Animasi Putar Cepat (Blur effect) */
+.slot-reel.spinning {
+    color: transparent;
+    text-shadow: 0 0 5px rgba(0,0,0,0.5);
+    animation: blurSpin 0.1s infinite;
+}
+
+@keyframes blurSpin {
+    0% { transform: translateY(-2px); }
+    50% { transform: translateY(2px); }
+    100% { transform: translateY(-2px); }
+}
+
+/* =========================================================
+   GACHA, SHOP & TIER SYSTEM (NEW)
+========================================================= */
+
+/* --- TAMPILAN KARTU BERDASARKAN TIER --- */
+.skill-card {
+    position: relative;
+    overflow: hidden;
+    border-width: 3px !important;
+    transition: transform 0.2s;
+}
+
+/* Tier B (Common - Bronze/Kayu) */
+.card-tier-b {
+    border-color: #cd7f32 !important;
+    background: linear-gradient(135deg, rgba(205, 127, 50, 0.1), rgba(0,0,0,0.5));
+}
+/* Tier A (Rare - Silver/Biru) */
+.card-tier-a {
+    border-color: #3b82f6 !important; /* Biru terang */
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(0,0,0,0.5));
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+}
+/* Tier S (Epic - Gold) */
+.card-tier-s {
+    border-color: #facc15 !important;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(0,0,0,0.6));
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.5);
+}
+/* Tier L (Legendary - Merah Mewah) */
+.card-tier-l {
+    border-color: #ef4444 !important;
+    background: linear-gradient(135deg, #450a0a, #7f1d1d); /* Merah Gelap Elegan */
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.8), inset 0 0 10px rgba(255, 215, 0, 0.5);
+    animation: legendaryPulse 2s infinite alternate;
+}
+@keyframes legendaryPulse {
+    0% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6); border-color: #ef4444; }
+    100% { box-shadow: 0 0 30px rgba(220, 38, 38, 1), 0 0 10px gold; border-color: gold; }
+}
+
+/* Kartu Koin & Video */
+.card-coin { border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
+.card-video { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+
+/* --- GRID GACHA RESULT (10 KARTU) --- */
+#gacha-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 10px;
+    padding: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+.gacha-item {
+    transform: scale(0);
+    animation: popCard 0.5s forwards;
+}
+@keyframes popCard { to { transform: scale(1); } }
+
+/* =========================================================
+   FIX POSISI KOIN (PASTI DI POJOK KANAN ATAS)
+========================================================= */
+#coin-display {
+    position: fixed !important; /* Wajib Fixed biar nempel di layar */
+    top: 20px;
+    right: 20px;
+    background: rgba(2, 6, 23, 0.85); /* Latar gelap transparan */
+    border: 2px solid #facc15;
+    color: #facc15;
+    padding: 8px 16px;
+    border-radius: 50px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 99999; /* Paling depan */
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.4);
+    backdrop-filter: blur(5px);
+}
+
+/* Default (PC/Tablet): Grid fleksibel dengan ukuran minimal kartu */
+.shop-grid {
+    display: grid;
+    /* Kartu minimal lebar 140px, maksimal ngisi ruang */
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); 
+    gap: 15px;
+    padding: 10px;
+    
+    /* Pastikan container bisa di-scroll jika kepanjangan */
+    max-height: 60vh; 
+    overflow-y: auto;
+}
+
+/* Tampilan Item Shop */
+.shop-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 180px; /* Tinggi minimal agar rapi */
+}
+/* Font dan Ikon */
+.shop-item div:first-child { font-size: 2rem; margin-bottom: 5px; } /* Ikon */
+.shop-item div:nth-child(2) { font-size: 0.85rem; font-weight: bold; line-height: 1.2; height: 35px; display: flex; align-items: center; justify-content: center; } /* Nama */
+.shop-price { font-size: 0.9rem; color: #facc15; margin: 5px 0; font-weight: bold; }
+.shop-price {
+    color: #facc15;
+    font-weight: bold;
+    margin-top: 5px;
+}
+.buy-btn {
+    background: #22c55e;
+    border: none;
+    color: white;
+    padding: 5px;
+    border-radius: 5px;
+    margin-top: 5px;
+    cursor: pointer;
+}
+.buy-btn:disabled { background: #555; cursor: not-allowed; }
+
+/* =========================================================
+   GACHA, SHOP & TIER SYSTEM (NEW UPDATE)
+========================================================= */
+
+/* --- TAMPILAN KARTU BERDASARKAN TIER --- */
+.skill-card {
+    position: relative;
+    overflow: hidden;
+    border-width: 3px !important;
+    transition: transform 0.2s;
+}
+
+/* Tier B (Common - Bronze/Kayu) */
+.card-tier-b {
+    border-color: #cd7f32 !important;
+    background: linear-gradient(135deg, rgba(205, 127, 50, 0.1), rgba(0,0,0,0.5));
+}
+/* Tier A (Rare - Silver/Biru) */
+.card-tier-a {
+    border-color: #3b82f6 !important; /* Biru terang */
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(0,0,0,0.5));
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+}
+/* Tier S (Epic - Gold) */
+.card-tier-s {
+    border-color: #facc15 !important;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(0,0,0,0.6));
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.5);
+}
+/* Tier L (Legendary - Merah Mewah) */
+.card-tier-l {
+    border-color: #ef4444 !important;
+    background: linear-gradient(135deg, #450a0a, #7f1d1d); /* Merah Gelap Elegan */
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.8), inset 0 0 10px rgba(255, 215, 0, 0.5);
+    animation: legendaryPulse 2s infinite alternate;
+}
+@keyframes legendaryPulse {
+    0% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6); border-color: #ef4444; }
+    100% { box-shadow: 0 0 30px rgba(220, 38, 38, 1), 0 0 10px gold; border-color: gold; }
+}
+
+/* Kartu Koin & Video */
+.card-coin { border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
+.card-video { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+
+/* --- GRID GACHA RESULT (10 KARTU) --- */
+#gacha-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 10px;
+    padding: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+.gacha-item {
+    transform: scale(0);
+    animation: popCard 0.5s forwards;
+}
+@keyframes popCard { to { transform: scale(1); } }
+
+.shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    padding: 10px;
+}
+.shop-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.shop-price {
+    color: #facc15;
+    font-weight: bold;
+    margin-top: 5px;
+}
+.buy-btn {
+    background: #22c55e;
+    border: none;
+    color: white;
+    padding: 5px;
+    border-radius: 5px;
+    margin-top: 5px;
+    cursor: pointer;
+}
+.buy-btn:disabled { background: #555; cursor: not-allowed; }
+
+/* =========================================================
+   SKILL MENU GROUPING STYLES
+========================================================= */
+
+/* Hapus grid lama di container utama, biarkan flow vertikal */
+#skill-list-container {
+    display: block !important; 
+    padding: 10px;
+}
+
+/* Judul per Tier */
+.tier-title {
+    margin-top: 20px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-align: left;
+    border-bottom: 2px solid rgba(255,255,255,0.1);
+    padding-bottom: 5px;
+}
+
+/* Warna Judul Sesuai Tier */
+.title-L { color: #ef4444; text-shadow: 0 0 10px red; }
+.title-S { color: #facc15; }
+.title-A { color: #3b82f6; }
+.title-B { color: #cd7f32; }
+
+/* Grid per Tier */
+.tier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+}
+
+/* Overlay Gembok */
+.lock-overlay {
+    position: absolute; 
+    inset: 0; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    background: rgba(0,0,0,0.5); 
+    font-size: 2rem;
+}
+
+/* =========================================================
+   SKILL MENU RESPONSIVE & DETAIL POPUP
+========================================================= */
+
+/* Container Utama Modal Skill */
+#skill-modal .quiz-box {
+    width: 800px; /* Lebar PC */
+    max-width: 95vw;
+    max-height: 85vh; /* Batasi tinggi agar scroll ada di dalam */
+    display: flex;
+    flex-direction: column;
+}
+
+#skill-list-container {
+    overflow-y: auto; /* Scroll di dalam container list */
+    padding: 10px;
+    flex-grow: 1; /* Isi ruang kosong */
+}
+
+/* GRID KARTU (PC: 4 kolom, HP: menyesuaikan) */
+.tier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); /* Responsif */
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+/* Tombol Info Kecil di Kartu */
+.info-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 20px;
+    height: 20px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: help;
+    z-index: 10;
+}
+.info-btn:hover {
+    background: #22d3ee;
+    color: black;
+}
+
+/* =========================================================
+   PERBAIKAN SHOP RESPONSIF (MOBILE FIX)
+========================================================= */
+@media (max-width: 600px) {
+    /* Paksa Shop jadi 2 Kolom Rapi */
+    .shop-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+    }
+
+    /* Kecilkan padding dan font item shop agar muat */
+    .shop-item {
+        padding: 8px !important;
+        min-height: 150px;
+    }
+    .shop-item div {
+        font-size: 0.8rem !important;
+    }
+    .shop-price {
+        font-size: 0.8rem !important;
+    }
+    .buy-btn {
+        padding: 6px;
+        font-size: 0.7rem;
+    }
+    .shop-item div:first-child { font-size: 1.5rem; } /* Ikon lebih kecil */
+    .shop-item div:nth-child(2) { font-size: 0.7rem; height: 30px; } /* Nama lebih kecil */
+    .shop-price { font-size: 0.8rem; }
+    
+    /* Perbaikan Modal agar tidak melebar keluar layar */
+    .quiz-box {
+        width: 95vw !important;
+        padding: 15px !important;
+    }
+}
+
+/* =========================================================
+   CUSTOM POPUP STYLES (UPDATE)
+========================================================= */
+.popup-box {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 2px solid #22d3ee; /* Border Cyan Neon */
+    box-shadow: 0 0 30px rgba(34, 211, 238, 0.3);
+    max-width: 400px;
+    width: 90%;
+    transform: scale(0.9);
+    animation: popupIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    text-align: center;
+    padding: 25px;
+}
+
+@keyframes popupIn {
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* Style Input Nama di dalam Popup */
+#popup-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 2px solid #555;
+    background: rgba(0, 0, 0, 0.3);
+    color: white;
+    font-size: 1rem;
+    text-align: center;
+    outline: none;
+    transition: 0.3s;
+}
+
+#popup-input:focus {
+    border-color: #facc15;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+}
+
+/* Tombol Batal (Merah) */
+.cancel-btn {
+    background: transparent;
+    border: 2px solid #ef4444;
+    color: #ef4444;
+    padding: 10px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+.cancel-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+}
+
+/* =========================================================
+   FIX POPUP AGAR SELALU DI DEPAN (OVERLAY FIX)
+========================================================= */
+#custom-popup {
+    z-index: 100000 !important; /* Angka sangat tinggi agar menimpa modal lain */
+    background: rgba(0, 0, 0, 0.8); /* Gelapkan latar belakang biar fokus */
+}
+
+/* =========================================================
+   VIDEO COLLECTION STYLES (NEW)
+========================================================= */
+.collection-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 15px;
+    padding: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.video-card {
+    background: linear-gradient(135deg, #000, #111);
+    border: 2px solid #333;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+}
+
+/* Video yang SUDAH punya */
+.video-card.owned {
+    border-color: #22c55e; /* Hijau */
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+}
+.video-card.owned:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+}
+
+/* Video yang BELUM punya */
+.video-card.locked {
+    opacity: 0.5;
+    filter: grayscale(100%);
+    cursor: not-allowed;
+}
+
+.vid-icon { font-size: 2rem; margin-bottom: 5px; display: block; }
+.vid-name { font-size: 0.7rem; font-weight: bold; color: #fff; }
+
+/* =========================================================
+   SKILL FILTER BUTTONS
+========================================================= */
+.skill-filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.filter-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #aaa;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.filter-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+/* Status Aktif (Terpilih) */
+.filter-btn.active {
+    background: linear-gradient(135deg, #22d3ee, #3b82f6);
+    color: #020617; /* Teks gelap biar kontras */
+    border-color: #22d3ee;
+    font-weight: 800;
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.4);
+    transform: scale(1.05);
+}
+
+/* =========================================================
+   TEMA BONUS ROUND (JACKPOT MODE)
+   Aktif saat class "bonus-theme" ditambahkan ke body
+========================================================= */
+body.bonus-theme {
+    /* Background Emas Gelap Mewah */
+    background: radial-gradient(circle at center, #422006, #000); 
+}
+
+/* Ubah Papan jadi Emas */
+body.bonus-theme #board {
+    border: 2px solid #facc15;
+    box-shadow: 0 0 30px rgba(250, 204, 21, 0.3);
+    background: rgba(50, 20, 0, 0.8);
+}
+
+/* Ubah Warna Sel Papan */
+body.bonus-theme .cell {
+    background: rgba(250, 204, 21, 0.05);
+    border-color: rgba(250, 204, 21, 0.1);
+}
+
+/* Efek Kilau di Sel yang terisi */
+body.bonus-theme .cell.filled {
+    box-shadow: inset 0 0 10px #facc15;
+}
+
+/* Ubah Tombol jadi tema kasino */
+body.bonus-theme .ui-bottom button {
+    border-color: #facc15;
+    color: #facc15;
+}
+
+/* Efek Partikel Uang Jatuh (Opsional, pakai yang sudah ada tapi ubah warna) */
+body.bonus-theme .game-bg-animated li {
+    border-color: gold;
+    background: rgba(255, 215, 0, 0.2);
+}
+
+/* =========================================================
+   TUTORIAL MODAL STYLES
+========================================================= */
+.tutorial-box {
+    width: 600px;
+    max-width: 95vw;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    border: 2px solid #22d3ee;
+    box-shadow: 0 0 40px rgba(34, 211, 238, 0.2);
+}
+
+.tut-header h2 {
+    color: #facc15;
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 10px;
+}
+
+.tut-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    color: #e2e8f0;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.tut-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));
+    animation: floatIcon 3s infinite ease-in-out;
+}
+
+@keyframes floatIcon {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.tut-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.tut-footer button {
+    padding: 10px 20px;
+    font-size: 0.9rem;
+    min-width: 100px;
+}
+
+/* Indikator Titik (Dots) */
+.tut-dots {
+    display: flex;
+    gap: 8px;
+}
+.tut-dot {
+    width: 10px;
+    height: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    transition: all 0.3s;
+}
+.tut-dot.active {
+    background: #22d3ee;
+    transform: scale(1.3);
+    box-shadow: 0 0 10px #22d3ee;
+}
+
+/* =========================================================
+   MABAR HUB STYLES
+========================================================= */
+.mabar-content {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 900px;
+}
+
+.game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    width: 100%;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+/* KARTU GAME */
+.game-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Efek Hover untuk Game Aktif */
+.game-card.active:hover {
+    transform: translateY(-5px);
+    background: rgba(34, 211, 238, 0.1);
+    border-color: #22d3ee;
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+}
+
+.card-icon {
+    font-size: 3rem;
+    margin-bottom: 5px;
+}
+
+.game-card h3 {
+    color: #fff;
+    font-size: 1.2rem;
+    margin: 0;
+    font-weight: 800;
+}
+
+.game-card p {
+    color: #aaa;
+    font-size: 0.85rem;
+    margin: 0;
+    flex-grow: 1; /* Biar tombol selalu di bawah */
+}
+
+/* Tombol Main di Kartu */
+.play-btn {
+    margin-top: 15px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    font-weight: bold;
+    width: 100%;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.game-card.active .play-btn {
+    background: #22d3ee;
+    color: #020617;
+}
+
+/* STYLE UNTUK GAME YANG TERKUNCI */
+.game-card.locked {
+    opacity: 0.6;
+    cursor: not-allowed;
+    border-style: dashed;
+    filter: grayscale(100%);
+}
+
+.game-card.locked .play-btn {
+    background: rgba(255,255,255,0.1);
+    color: #aaa;
+    cursor: not-allowed;
+}
+
+/* BADGE (POJOK KANAN ATAS) */
+.card-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 0.6rem;
+    font-weight: bold;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #facc15;
+    color: #000;
+}
+.card-badge.coming-soon {
+    background: #555;
+    color: #fff;
+}
+
+/* LIST ROOM ITEM */
+.room-item:hover {
+    background: rgba(255,255,255,0.2) !important;
+    transform: translateX(5px);
+    transition: 0.2s;
+}
+
+/* BLOK ES (FROZEN) */
+.cell.frozen-block, .cell[data-color="frozen"] {
+    background-color: #e0f2fe !important; /* Putih Es */
+    border: 2px solid #38bdf8 !important; /* Border Biru Muda */
+    box-shadow: 0 0 10px #38bdf8, inset 0 0 10px white; /* Efek Dingin */
+    position: relative;
+    cursor: not-allowed;
+}
+
+/* Ikon Es di tengah blok (Opsional) */
+.cell.frozen-block::after {
+    content: "❄️";
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+/* Pastikan Top Bar ada di lapisan paling atas */
+.top-bar {
+    position: relative; /* Atau absolute tergantung layout */
+    z-index: 9999 !important; /* Angka tinggi agar bisa diklik */
+    pointer-events: auto; /* Pastikan mouse bisa klik */
+}
+
+/* Modal Hasil Duel */
+.duel-result-box {
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    border: 3px solid #facc15;
+    box-shadow: 0 0 50px rgba(250, 204, 21, 0.3);
+    min-width: 350px;
+    text-align: center;
+}
+
+.duel-scores {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px 0;
+    padding: 15px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+}
+
+.p-score-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.p-score-val {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+}
+
+.winner-text {
+    font-size: 2.5rem;
+    font-weight: 900;
+    margin-bottom: 5px;
+    text-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+
+/* Tambahkan di style.css */
+.gacha-stage {
+    width: 100%;
+    height: 150px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #6366f1;
+}
+.gacha-reel {
+    display: flex;
+    gap: 10px;
+    transition: transform 0.1s linear;
+}
+.gacha-btn {
+    background: #3b82f6;
+    border: none;
+    padding: 10px 20px;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+    border-bottom: 4px solid #1d4ed8;
+}
+.gacha-btn:active { transform: translateY(2px); border-bottom: 0; }
+.gacha-btn.premium { background: #a855f7; border-bottom: 4px solid #7e22ce; }
+.ach-item {
+    background: rgba(255,255,255,0.05);
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.ach-btn {
+    background: #22c55e;
+    border: none;
+    padding: 5px 10px;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.ach-btn:disabled { background: #555; cursor: not-allowed; }
+
+/* Efek Kilat Hitam */
+.black-flash-effect {
+    position: fixed;
+    inset: 0;
+    background: black;
+    z-index: 99999;
+    opacity: 0.8;
+    animation: flashStrike 0.2s ease-out;
+    pointer-events: none;
+}
+
+@keyframes flashStrike {
+    0% { background: white; opacity: 1; }
+    50% { background: black; }
+    100% { opacity: 0; }
+}
+
+/* Animasi Debu (Snap) */
+@keyframes fadeOut {
+    to { opacity: 0; transform: scale(0.5); }
+}
+
+/* Style Khusus Input Redeem */
+#redeem-input::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+    font-size: 1rem;
+    letter-spacing: 1px;
+}
+
+#redeem-input:focus {
+    outline: none;
+    border-color: #2dd4bf !important; /* Warna Cyan */
+    box-shadow: 0 0 15px rgba(45, 212, 191, 0.5);
+    background: rgba(0, 0, 0, 0.8) !important;
+}
+
+/* =========================================================
+   FIX FINAL: LAYOUT HP & TAMPILAN TUMPUK (REVISI)
+   Paste di baris paling bawah style.css
+========================================================= */
+
+/* 1. PERBAIKAN LOGIKA LAYAR (Wajib!) */
+/* Pastikan layar yang tidak aktif BENAR-BENAR hilang */
+.screen {
+    display: none !important; /* Sembunyi default */
+    background-color: #020617; /* Background gelap pekat (Anti Tembus Pandang) */
+    z-index: 10;
+    position: fixed; /* Agar menutupi layar penuh */
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Hanya tampilkan layar yang punya class "active" */
+.screen.active {
+    display: flex !important; 
+}
+
+/* Khusus Menu Utama: Background transparan agar animasi terlihat */
+#menu.screen {
+    background-color: transparent !important; 
+}
+
+/* 2. FIX MENU UTAMA (Tombol 2 Kolom) */
+@media (max-width: 900px) {
+    
+    #menu.screen.active {
+        justify-content: flex-start !important;
+        padding-top: 80px !important;
+        overflow-y: auto !important;
+        padding-bottom: 50px !important;
+    }
+
+    .menu-content {
+        width: 95% !important;
+        max-width: 450px !important;
+    }
+
+    /* Grid Tombol 2 Kolom */
+    .menu-buttons {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important; 
+        gap: 8px !important;
+        width: 100% !important;
+    }
+
+    /* Tombol Lebar Penuh (Classic & Quiz) */
+    .menu-buttons button:nth-child(1), 
+    .menu-buttons button:nth-child(2) {
+        grid-column: span 2 !important;
+    }
+
+    .menu-buttons button {
+        padding: 12px 5px !important;
+        font-size: 0.8rem !important;
+        min-height: 45px !important;
+        white-space: nowrap; 
+    }
+
+    .game-title { font-size: 2rem !important; margin-top: 0 !important; }
+    #daily-chest { margin: 10px 0 !important; transform: scale(0.8); }
+}
+
+/* 3. FIX ARENA MABAR & LEADERBOARD (Agar Scroll Lancar) */
+@media (max-width: 768px) {
+    
+    /* HANYA ubah display jika layar sedang AKTIF */
+    #mabar-screen.screen.active,
+    #leaderboard.screen.active {
+        display: block !important; /* Mode blok agar bisa scroll */
+        padding-top: 70px !important;
+        overflow-y: auto !important; /* Scroll vertikal */
+    }
+
+    .mabar-content, .leaderboard-box {
+        width: 100% !important;
+        padding: 0 15px 50px 15px !important;
+        margin-bottom: 50px !important;
+    }
+
+    /* Kartu Game Mendatar (List View) */
+    .game-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 15px !important;
+        width: 100% !important;
+        margin-top: 0 !important;
+    }
+
+    .game-card {
+        width: 100% !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        padding: 10px !important;
+        text-align: left !important;
+        min-height: 80px !important;
+    }
+
+    .card-icon { font-size: 2rem !important; margin-bottom: 0 !important; margin-right: 15px !important; }
+    .game-card h3 { font-size: 1rem !important; }
+    .game-card p { display: none !important; } 
+    
+    .play-btn {
+        width: auto !important;
+        margin-top: 0 !important;
+        padding: 5px 10px !important;
+        font-size: 0.7rem !important;
+        margin-left: auto !important; 
+    }
+}
+
+/* 4. FIX SHOP (Grid 2 Kolom Rapi) */
+@media (max-width: 768px) {
+    .shop-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+        padding-bottom: 20px !important;
+    }
+
+    .shop-item {
+        min-height: auto !important;
+        padding: 10px !important;
+        width: 100% !important;
+    }
+
+    .shop-item div:first-child { font-size: 1.5rem !important; }
+    .shop-item div:nth-child(2) { font-size: 0.7rem !important; height: 30px !important; }
+    .buy-btn { font-size: 0.7rem !important; padding: 5px !important; width: 100% !important; }
+    
+    /* Pastikan Modal tidak melebar */
+    .quiz-box, .popup-box, .shop-item {
+        max-height: 85vh !important;
+        overflow-y: auto !important;
+        width: 95vw !important;
+    }
+}
